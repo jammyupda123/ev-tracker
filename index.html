@@ -2256,9 +2256,12 @@
       { key: '도색원복', short: '도색원복', label: '도색 원복' },
     ];
     const getDemoScopes = (s) => (Array.isArray(s.demo_철거범위) ? s.demo_철거범위 : []);
+    // 철거 리스트 열 너비 (헤더·행 공통) — 철거범위 열은 칩 3개가 한 줄에 들어가도록 최소 232px 확보
+    const DEMO_LIST_COLS = '2fr 0.8fr 0.15fr 1.1fr minmax(232px, 1.9fr) 1.4fr 1.7fr';
 
     // 선택된 범위는 배지로 표시, 배지(▾)를 누르면 체크박스 팝오버가 열려 바로 선택/해제 (즉시 저장)
-    function DemoScope({ site, onSave }) {
+    // inList: 리스트 행에서는 칩 첫 줄 위치를 고정(선택 개수와 무관)하고, 4개째 칩이 줄바꿈되면 아래로만 늘어남
+    function DemoScope({ site, onSave, inList }) {
       const [pos, setPos] = useState(null);
       const sel = getDemoScopes(site);
       const close = () => setPos(null);
@@ -2280,13 +2283,15 @@
         onSave(cleanSite({ ...site, demo_철거범위: next }));
       };
       return (
-        <div onClick={(e) => e.stopPropagation()}>
+        <div onClick={(e) => e.stopPropagation()} className={inList ? 'relative h-[22px]' : ''}>
           <div onClick={open} title="클릭하여 철거범위 변경"
-            className="inline-flex items-center flex-wrap gap-1 cursor-pointer select-none rounded px-1 py-0.5 -mx-1 border border-transparent hover:border-slate-300 hover:bg-slate-50">
-            {sel.length ? DEMO_SCOPES.filter((sc) => sel.includes(sc.key)).map((sc) => (
-              <span key={sc.key} className="px-[7px] py-0.5 rounded bg-slate-800 text-white text-[12px] font-medium">{sc.short}</span>
-            )) : <span className="text-[12px] text-stone-400">+ 범위 선택</span>}
-            <span className="text-[10px] text-stone-400">▾</span>
+            className={`flex items-start gap-1 cursor-pointer select-none rounded px-1 py-[3px] -mx-1 border border-transparent hover:border-slate-300 hover:bg-slate-50 ${inList ? 'absolute left-0 -top-1 max-w-full' : 'inline-flex'}`}>
+            <div className="flex flex-wrap items-center gap-1 min-h-[22px]">
+              {sel.length ? DEMO_SCOPES.filter((sc) => sel.includes(sc.key)).map((sc) => (
+                <span key={sc.key} className="px-[7px] py-px leading-[18px] rounded border border-slate-300 text-slate-500 text-[12px] font-medium whitespace-nowrap">{sc.short}</span>
+              )) : <span className="text-[12px] leading-[22px] text-stone-400 whitespace-nowrap">+ 범위 선택</span>}
+            </div>
+            <span className="shrink-0 text-[10px] leading-[22px] text-stone-400">▾</span>
           </div>
           {pos && ReactDOM.createPortal(
             <div onClick={(e) => e.stopPropagation()}>
@@ -2384,8 +2389,8 @@
             </div>
           ) : (
             <div className="bg-white border border-stone-200 rounded-lg overflow-x-auto">
-              <div style={{ minWidth: '1100px' }}>
-              <div className="grid text-[13px] font-semibold text-stone-100 border-b-2 border-slate-700 bg-slate-800 px-5 py-3 sticky top-0 z-10" style={{ gridTemplateColumns: '2.2fr 0.8fr 0.2fr 1.1fr 1.5fr 1.5fr 1.9fr' }}>
+              <div style={{ minWidth: '1200px' }}>
+              <div className="grid text-[13px] font-semibold text-stone-100 border-b-2 border-slate-700 bg-slate-800 px-5 py-3 sticky top-0 z-10" style={{ gridTemplateColumns: DEMO_LIST_COLS }}>
                 <div>현장명</div><div>공정률</div><div></div><div>충전기·용량</div><div>철거범위</div><div>기안</div><div>공정</div>
               </div>
               {filtered.map((s, idx) => <DemoListRow key={s.id} site={s} idx={idx} onClick={() => onEdit(s.id)} onSave={saveSite} openGianMenu={openGianMenu} />)}
@@ -2420,7 +2425,7 @@
             {(() => { const ms = getDemoModelSummary(site); return ms ? <div className="text-[12px] text-stone-600 mt-1">{ms.split(', ').map((m, i) => <span key={i} className="inline-block mr-2">{m}</span>)}</div> : null; })()}
           </div>
           <div className="flex items-start gap-2 mt-3 pt-3 border-t border-stone-100">
-            <span className="text-[12px] text-stone-500 shrink-0 pt-1">철거범위</span>
+            <span className="text-[12px] text-stone-500 shrink-0 pt-[6px]">철거범위</span>
             <DemoScope site={site} onSave={onSave} />
           </div>
           <div className="flex gap-1 flex-wrap mt-3 pt-3 border-t border-stone-100">
@@ -2440,7 +2445,8 @@
           <div className="mt-2 pt-2 border-t border-stone-100" onClick={(e) => e.stopPropagation()}>
             <div className="flex">
               {DEMO_SCHEDULE.map((d, i) => {
-                const isDone = site[d.doneKey] === 'O';
+                const isNA = site[d.doneKey] === '해당없음';
+                const isDone = site[d.doneKey] === 'O' || isNA;
                 const hasDate = d.key != null;
                 const st = hasDate ? getDateStatus(site[d.key]) : 'na';
                 const dateRef = hasDate ? React.createRef() : null;
@@ -2453,7 +2459,7 @@
                       {isDone && <span className="text-white text-[8px] font-bold">✓</span>}
                     </div>
                     <div className={`text-[12px] mt-1 ${isDone ? 'text-stone-800 font-medium' : 'text-stone-500'}`}>{d.label}</div>
-                    {hasDate ? (
+                    {hasDate && !isNA ? (
                       <>
                         <div className={`text-[12px] font-semibold num-mono cursor-pointer hover:underline ${isDone ? 'text-emerald-700' : TL_TEXT[st]}`}
                           onClick={() => dateRef.current && dateRef.current.showPicker()}>
@@ -2462,7 +2468,7 @@
                         <input ref={dateRef} type="date" className="sr-only" value={site[d.key] || ''} onChange={(e) => onSave(cleanSite({ ...site, [d.key]: e.target.value }))} />
                       </>
                     ) : (
-                      <div className={`text-[11px] ${isDone ? 'text-emerald-700 font-medium' : 'text-stone-400'}`}>{isDone ? (d.doneText || '완료') : (d.undoneText || '—')}</div>
+                      <div className={`text-[11px] ${isDone ? 'text-emerald-700 font-medium' : 'text-stone-400'}`}>{isNA ? '해당없음' : isDone ? (d.doneText || '완료') : (d.undoneText || '—')}</div>
                     )}
                   </div>
                 );
@@ -2477,7 +2483,7 @@
       const stage = site._stage || getDemoStage(site);
       const prog = getDemoProgress(site);
       return (
-        <div className={`grid items-center px-5 py-3.5 border-b-2 border-stone-200 hover:brightness-[0.98] transition-all cursor-pointer ${idx % 2 === 1 ? 'bg-[#F8FAFC]' : ''}`} style={{ gridTemplateColumns: '2.2fr 0.8fr 0.2fr 1.1fr 1.5fr 1.5fr 1.9fr' }} onClick={onClick}>
+        <div className={`grid items-center px-5 py-3.5 border-b-2 border-stone-200 hover:brightness-[0.98] transition-all cursor-pointer ${idx % 2 === 1 ? 'bg-[#F8FAFC]' : ''}`} style={{ gridTemplateColumns: DEMO_LIST_COLS }} onClick={onClick}>
           <div className="min-w-0">
             <div className="text-[12px] text-stone-500 truncate mb-1">영업 {site.HEV영업담당자 || '미배정'} · 시공 {site.시공사 || '미배정'}</div>
             <div className="text-[14px] font-semibold text-stone-900 truncate">{site.현장명 || '(이름 없음)'}</div>
@@ -2492,8 +2498,8 @@
             <div className="text-[13px] text-stone-600"><strong className="num-mono">{getDemoChannels(site) || 0}</strong> CH · <strong className="num-mono">{getDemoKw(site) || 0}</strong> kW</div>
             {(() => { const ms = getDemoModelSummary(site); return ms ? <div className="text-[13px] text-stone-600 mt-0.5">{ms.split(', ').map((m, i) => <div key={i}>{m}</div>)}</div> : null; })()}
           </div>
-          <div className="min-w-0 pr-2">
-            <DemoScope site={site} onSave={onSave} />
+          <div className="min-w-0 pr-1">
+            <DemoScope site={site} onSave={onSave} inList />
           </div>
           <div className="flex gap-1 flex-wrap" onClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
             {DEMO_GIAN.map((g) => {
@@ -2509,7 +2515,8 @@
           </div>
           <div className="flex" onClick={(e) => e.stopPropagation()}>
             {DEMO_SCHEDULE.map((d, i) => {
-              const isDone = site[d.doneKey] === 'O';
+              const isNA = site[d.doneKey] === '해당없음';
+              const isDone = site[d.doneKey] === 'O' || isNA;
               const hasDate = d.key != null;
               const st = hasDate ? getDateStatus(site[d.key]) : 'na';
               const dateRef = hasDate ? React.createRef() : null;
@@ -2522,14 +2529,14 @@
                     {isDone && <span className="text-white text-[8px] font-bold">✓</span>}
                   </div>
                   <div className={`text-[10px] mt-0.5 ${isDone ? 'text-emerald-600 font-medium' : 'text-stone-500'}`}>{d.label}</div>
-                  {hasDate ? (
+                  {hasDate && !isNA ? (
                     <>
                       <div className={`text-[10px] font-semibold num-mono cursor-pointer hover:underline ${isDone ? 'text-emerald-700' : TL_TEXT[st]}`}
                         onClick={() => dateRef.current && dateRef.current.showPicker()}>{fmt(site[d.key])}</div>
                       <input ref={dateRef} type="date" className="sr-only" value={site[d.key] || ''} onChange={(e) => onSave(cleanSite({ ...site, [d.key]: e.target.value }))} />
                     </>
                   ) : (
-                    <div className={`text-[10px] ${isDone ? 'text-emerald-700 font-medium' : 'text-stone-400'}`}>{isDone ? (d.doneText || '완료') : (d.undoneText || '—')}</div>
+                    <div className={`text-[10px] ${isDone ? 'text-emerald-700 font-medium' : 'text-stone-400'}`}>{isNA ? '해당없음' : isDone ? (d.doneText || '완료') : (d.undoneText || '—')}</div>
                   )}
                 </div>
               );
@@ -2649,8 +2656,8 @@
                       const cur = getDemoScopes(draft);
                       const on = cur.includes(sc.key);
                       return (
-                        <label key={sc.key} className={`flex items-center gap-2 px-3 h-10 rounded border text-sm cursor-pointer select-none ${on ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-stone-700 border-stone-300 hover:border-slate-500'}`}>
-                          <input type="checkbox" checked={on} onChange={() => update('demo_철거범위', on ? cur.filter((k) => k !== sc.key) : [...cur, sc.key])} style={{ width: 15, height: 15, accentColor: '#F59E0B' }} />
+                        <label key={sc.key} className={`flex items-center gap-2 px-3 h-10 rounded border text-sm cursor-pointer select-none ${on ? 'bg-slate-50 text-slate-800 font-medium border-slate-400' : 'bg-white text-stone-600 border-stone-300 hover:border-slate-500'}`}>
+                          <input type="checkbox" checked={on} onChange={() => update('demo_철거범위', on ? cur.filter((k) => k !== sc.key) : [...cur, sc.key])} style={{ width: 15, height: 15, accentColor: '#1E293B' }} />
                           {sc.label}
                         </label>
                       );
