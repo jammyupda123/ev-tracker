@@ -927,6 +927,9 @@
           result.sort((a, b) => (pRate(a) - pRate(b)) || nameCmp(a, b));
         } else if (sortBy === 'progressHigh') {
           result.sort((a, b) => (pRate(b) - pRate(a)) || nameCmp(a, b));
+        } else if (sortBy === 'startDate') {
+          const sd = (s) => String(s.착공예정일 || '');
+          result.sort((a, b) => (!sd(a) - !sd(b)) || sd(a).localeCompare(sd(b)) || nameCmp(a, b));
         } else {
           result.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '') || nameCmp(a, b));
         }
@@ -976,6 +979,7 @@
                 <option value="recent">최근 수정순</option>
                 <option value="progressLow">공정률 낮은 순</option>
                 <option value="progressHigh">공정률 높은 순</option>
+                <option value="startDate">착공일 빠른 순</option>
               </select>
             </div>
             <div className="flex border border-stone-300 rounded overflow-hidden">
@@ -2328,7 +2332,10 @@
         const nameCmp = (a, b) => (a.현장명 || '').localeCompare(b.현장명 || '', 'ko', { numeric: true });
         if (sortBy === 'progressHigh') result.sort((a, b) => (b._prog.rate - a._prog.rate) || nameCmp(a, b));
         else if (sortBy === 'progressLow') result.sort((a, b) => (a._prog.rate - b._prog.rate) || nameCmp(a, b));
-        else if (sortBy === 'name') result.sort(nameCmp);
+        else if (sortBy === 'startDate') {
+          const sd = (s) => String(s.demo_공사예정일 || '');
+          result.sort((a, b) => (!sd(a) - !sd(b)) || sd(a).localeCompare(sd(b)) || nameCmp(a, b));
+        }
         else result.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '') || nameCmp(a, b));
         // 보류/취소 하단 고정
         const sortRank = (s) => {
@@ -2370,7 +2377,7 @@
                 <option value="progressHigh">공정률 높은 순</option>
                 <option value="progressLow">공정률 낮은 순</option>
                 <option value="recent">최근 수정순</option>
-                <option value="name">현장명순</option>
+                <option value="startDate">착공일 빠른 순</option>
               </select>
             </div>
             <div className="flex border border-stone-300 rounded overflow-hidden">
@@ -2459,7 +2466,7 @@
                       {isDone && <span className="text-white text-[8px] font-bold">✓</span>}
                     </div>
                     <div className={`text-[12px] mt-1 ${isDone ? 'text-stone-800 font-medium' : 'text-stone-500'}`}>{d.label}</div>
-                    {hasDate && !isNA ? (
+                    {hasDate ? (
                       <>
                         <div className={`text-[12px] font-semibold num-mono cursor-pointer hover:underline ${isDone ? 'text-emerald-700' : TL_TEXT[st]}`}
                           onClick={() => dateRef.current && dateRef.current.showPicker()}>
@@ -2468,7 +2475,7 @@
                         <input ref={dateRef} type="date" className="sr-only" value={site[d.key] || ''} onChange={(e) => onSave(cleanSite({ ...site, [d.key]: e.target.value }))} />
                       </>
                     ) : (
-                      <div className={`text-[11px] ${isDone ? 'text-emerald-700 font-medium' : 'text-stone-400'}`}>{isNA ? '해당없음' : isDone ? (d.doneText || '완료') : (d.undoneText || '—')}</div>
+                      <div className={`text-[11px] ${isDone ? 'text-emerald-700 font-medium' : 'text-stone-400'}`}>{isDone ? (d.doneText || '완료') : (d.undoneText || '—')}</div>
                     )}
                   </div>
                 );
@@ -2515,8 +2522,7 @@
           </div>
           <div className="flex" onClick={(e) => e.stopPropagation()}>
             {DEMO_SCHEDULE.map((d, i) => {
-              const isNA = site[d.doneKey] === '해당없음';
-              const isDone = site[d.doneKey] === 'O' || isNA;
+              const isDone = site[d.doneKey] === 'O';
               const hasDate = d.key != null;
               const st = hasDate ? getDateStatus(site[d.key]) : 'na';
               const dateRef = hasDate ? React.createRef() : null;
@@ -2529,14 +2535,14 @@
                     {isDone && <span className="text-white text-[8px] font-bold">✓</span>}
                   </div>
                   <div className={`text-[10px] mt-0.5 ${isDone ? 'text-emerald-600 font-medium' : 'text-stone-500'}`}>{d.label}</div>
-                  {hasDate && !isNA ? (
+                  {hasDate ? (
                     <>
                       <div className={`text-[10px] font-semibold num-mono cursor-pointer hover:underline ${isDone ? 'text-emerald-700' : TL_TEXT[st]}`}
                         onClick={() => dateRef.current && dateRef.current.showPicker()}>{fmt(site[d.key])}</div>
                       <input ref={dateRef} type="date" className="sr-only" value={site[d.key] || ''} onChange={(e) => onSave(cleanSite({ ...site, [d.key]: e.target.value }))} />
                     </>
                   ) : (
-                    <div className={`text-[10px] ${isDone ? 'text-emerald-700 font-medium' : 'text-stone-400'}`}>{isNA ? '해당없음' : isDone ? (d.doneText || '완료') : (d.undoneText || '—')}</div>
+                    <div className={`text-[10px] ${isDone ? 'text-emerald-700 font-medium' : 'text-stone-400'}`}>{isDone ? (d.doneText || '완료') : (d.undoneText || '—')}</div>
                   )}
                 </div>
               );
