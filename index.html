@@ -2469,12 +2469,12 @@
                       <>
                         <div className={`text-[12px] font-semibold num-mono cursor-pointer hover:underline ${isDone ? 'text-emerald-700' : TL_TEXT[st]}`}
                           onClick={() => dateRef.current && dateRef.current.showPicker()}>
-                          {fmt(site[d.key]) || '—'}
+                          {isNA ? '해당없음' : (fmt(site[d.key]) || '—')}
                         </div>
                         <input ref={dateRef} type="date" className="sr-only" value={site[d.key] || ''} onChange={(e) => onSave(cleanSite({ ...site, [d.key]: e.target.value }))} />
                       </>
                     ) : (
-                      <div className={`text-[11px] ${isDone ? 'text-emerald-700 font-medium' : 'text-stone-400'}`}>{isDone ? (d.doneText || '완료') : (d.undoneText || '—')}</div>
+                      <div className={`text-[11px] ${isDone ? 'text-emerald-700 font-medium' : 'text-stone-400'}`}>{isNA ? '해당없음' : isDone ? (d.doneText || '완료') : (d.undoneText || '—')}</div>
                     )}
                   </div>
                 );
@@ -2521,7 +2521,8 @@
           </div>
           <div className="flex" onClick={(e) => e.stopPropagation()}>
             {DEMO_SCHEDULE.map((d, i) => {
-              const isDone = site[d.doneKey] === 'O';
+              const isNA = site[d.doneKey] === '해당없음';
+              const isDone = site[d.doneKey] === 'O' || isNA;
               const hasDate = d.key != null;
               const st = hasDate ? getDateStatus(site[d.key]) : 'na';
               const dateRef = hasDate ? React.createRef() : null;
@@ -2537,11 +2538,11 @@
                   {hasDate ? (
                     <>
                       <div className={`text-[10px] font-semibold num-mono cursor-pointer hover:underline ${isDone ? 'text-emerald-700' : TL_TEXT[st]}`}
-                        onClick={() => dateRef.current && dateRef.current.showPicker()}>{fmt(site[d.key])}</div>
+                        onClick={() => dateRef.current && dateRef.current.showPicker()}>{isNA ? '해당없음' : fmt(site[d.key])}</div>
                       <input ref={dateRef} type="date" className="sr-only" value={site[d.key] || ''} onChange={(e) => onSave(cleanSite({ ...site, [d.key]: e.target.value }))} />
                     </>
                   ) : (
-                    <div className={`text-[10px] ${isDone ? 'text-emerald-700 font-medium' : 'text-stone-400'}`}>{isDone ? (d.doneText || '완료') : (d.undoneText || '—')}</div>
+                    <div className={`text-[10px] ${isDone ? 'text-emerald-700 font-medium' : 'text-stone-400'}`}>{isNA ? '해당없음' : isDone ? (d.doneText || '완료') : (d.undoneText || '—')}</div>
                   )}
                 </div>
               );
