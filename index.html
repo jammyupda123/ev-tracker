@@ -609,6 +609,10 @@
       const [filterStage, setFilterStage] = useState('진행중 (100% 제외)');
       const [sortBy, setSortBy] = useState('progressHigh');
       const [viewMode, setViewMode] = useState('list');
+      const [demoSearchTerm, setDemoSearchTerm] = useState('');
+      const [demoFilterStage, setDemoFilterStage] = useState('전체');
+      const [demoSortBy, setDemoSortBy] = useState('progressHigh');
+      const [demoViewMode, setDemoViewMode] = useState('list');
       const [memoWidth, setMemoWidth] = useState(224);
       const [gianMenu, setGianMenu] = useState(null);
 
@@ -670,6 +674,9 @@
             if (d.viewMode) setViewMode(d.viewMode);
             if (d.sortBy) setSortBy(d.sortBy);
             if (d.filterStage) setFilterStage(d.filterStage);
+            if (d.demoViewMode) setDemoViewMode(d.demoViewMode);
+            if (d.demoSortBy) setDemoSortBy(d.demoSortBy);
+            if (d.demoFilterStage) setDemoFilterStage(d.demoFilterStage);
           }
         }).catch(() => {});
       }, []);
@@ -813,7 +820,11 @@
                 onCopy={(copyData) => { setSelectedId(null); setView('editor'); setTimeout(() => { window.__copyDraft = copyData; window.dispatchEvent(new Event('pasteCopy')); window.scrollTo(0, 0); }, 50); }}
                 onCancel={goToList} />
             ) : view === 'demolition' ? (
-              <DemoList sites={demoSites} onEdit={(id) => goToDemoEditor(id)} onNew={() => goToDemoEditor(null)}
+              <DemoList sites={demoSites} searchTerm={demoSearchTerm} setSearchTerm={setDemoSearchTerm}
+                filterStage={demoFilterStage} setFilterStage={(v) => { setDemoFilterStage(v); saveUiSetting('demoFilterStage', v); }}
+                sortBy={demoSortBy} setSortBy={(v) => { setDemoSortBy(v); saveUiSetting('demoSortBy', v); }}
+                viewMode={demoViewMode} setViewMode={(v) => { setDemoViewMode(v); saveUiSetting('demoViewMode', v); }}
+                onEdit={(id) => goToDemoEditor(id)} onNew={() => goToDemoEditor(null)}
                 saveSite={saveDemoSite} openGianMenu={setGianMenu} />
             ) : view === 'demoEditor' ? (
               <DemoEditor site={selectedDemo} onSave={saveDemoSite} onDelete={deleteDemoSite} onCancel={goToDemoList} />
@@ -2314,11 +2325,7 @@
       );
     }
 
-    function DemoList({ sites, onEdit, onNew, saveSite, openGianMenu }) {
-      const [searchTerm, setSearchTerm] = useState('');
-      const [viewMode, setViewMode] = useState('list');
-      const [filterStage, setFilterStage] = useState('전체');
-      const [sortBy, setSortBy] = useState('progressHigh');
+    function DemoList({ sites, searchTerm, setSearchTerm, filterStage, setFilterStage, sortBy, setSortBy, viewMode, setViewMode, onEdit, onNew, saveSite, openGianMenu }) {
       const filtered = useMemo(() => {
         const term = searchTerm.toLowerCase();
         let result = sites.map((s) => ({ ...s, _stage: getDemoStage(s), _prog: getDemoProgress(s) }));
